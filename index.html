@@ -186,6 +186,7 @@ const mesh=(parts,m=phong,sh=1)=>{const o=new T.Mesh(merge(parts),m);o.castShado
 const rod=(a,b,r1,r2,col)=>{const A=V(...a),B=V(...b),d=B.clone().sub(A),g=cyl(r2,r1,d.length(),10),m=new T.Matrix4().compose(A.add(B).multiplyScalar(.5),new T.Quaternion().setFromUnitVectors(V(0,1,0),d.normalize()),V(1,1,1));return[g.applyMatrix4(m),col]};
 
 /* ---------- golfers: local +z is the way they face, +x is the target line ---------- */
+const ARM=.42,UPY=V(0,1,0);
 function golfer(col,skin,santa){
  const g=new T.Group,W1='#ffffff',RD='#d3162f',suit=santa?RD:col,dark=new T.Color(col).multiplyScalar(.62).getStyle(),o={g,santa};
  const legs=[];for(const x of[-.17,.17]){
@@ -204,10 +205,15 @@ function golfer(col,skin,santa){
  hp.push([cyl(.31,.31,.1,20),W1,[0,.17,-.01],[-.12,0,0]],[cyl(.17,.295,.24,18),suit,[0,.32,-.04],[-.2,0,0]],[cyl(.08,.17,.2,14),suit,[.03,.49,-.11],[-.45,0,-.25]],[cone(.082,.22,12),suit,[.12,.6,-.2],[-.9,0,-1]],[sph(santa?.095:.06),santa?W1:'#ffcf4a',[.22,.63,-.28]]);
  h.add(mesh(hp));
  const a=o.arms=new T.Group;a.position.set(0,1.2,.18);g.add(a);const u=V(0,-1.15,.87).normalize(),at=(k,x=0)=>[x,u.y*k,u.z*k],ap=[];
- for(const x of[-1,1])ap.push(rod([x*.25,.02,-.12],at(.53,x*.045),santa?.105:.082,santa?.085:.065,suit),[sph(santa?.12:.09),suit,[x*.25,.02,-.12]],rod(at(.49,x*.055),at(.55,x*.035),santa?.1:.08,santa?.1:.08,W1),[sph(.085),santa?W1:RD,at(.6+x*.03,x*.02)]);
+ // each arm is two pieces that meet at an elbow, built along +y and laid between shoulder, elbow and hand by pose()
+ const r1=santa?.105:.08,r2=santa?.095:.072,r3=santa?.08:.062,limbs=[-1,1].map(x=>{const up=mesh([[cyl(r2,r1,ARM),suit,[0,ARM/2,0]],[sph(r1*1.08),suit],[sph(r2),suit,[0,ARM,0]]]),lo=mesh([[cyl(r3,r2,ARM-.06),suit,[0,ARM/2-.03,0]],[cyl(r3*1.22,r3*1.22,.07),W1,[0,ARM-.09,0]],[sph(.085),santa?W1:RD,[0,ARM,0]]]);g.add(up,lo);return{x,up,lo}});
  ap.push(rod(at(.5),at(.74),.026,.024,'#22161a'),rod(at(.74),at(1.38),.017,.015,'#dfe6ea'));a.add(mesh(ap));
  o.iron=mesh([[box(.2,.1,.05),'#c8d2d8',at(1.41,-.04).map((v,i)=>i==2?v+.05:v)]]);o.wood=mesh([[sph(.11),RD,at(1.4),[0,0,0],[.85,.62,1.15]]]);a.add(o.iron,o.wood);o.wood.visible=false;
- o.pose=(th,look=0,tw=0)=>{a.rotation.z=th;t.rotation.y=clamp(th*.25,-.6,.7)+tw;h.rotation.set(lerp(.32,-.05,look),look*1.35,0)};
+ const lay=(m,p,q)=>{const d=q.clone().sub(p),l=d.length();m.position.copy(p);m.quaternion.setFromUnitVectors(UPY,d.divideScalar(l));m.scale.y=l/ARM};
+ o.pose=(th,look=0,tw=0)=>{const ty=clamp(th*.25,-.6,.7)+tw,hi=sst(.5,2.2,Math.abs(th)),sg=Math.sign(th);a.rotation.z=th;a.position.x=sg*hi*.24;t.rotation.y=ty;h.rotation.set(lerp(.32,-.05,look),look*(santa?1:1.35),0);
+  for(const{x,up,lo}of limbs){const S0=V(x*(santa?.33:.27),santa?1.17:1.2,-.02).applyAxisAngle(UPY,ty),k=.6+x*.03,H0=V(...at(k,x*.02)).applyAxisAngle(V(0,0,1),th).add(a.position),d=H0.clone().sub(S0),l=d.length(),n=d.clone().divideScalar(l);
+   const near=x*sg*hi,e=V(x*lerp(1,near>0?1:-.1,hi),santa&&hi<.5?-.1:-.55,lerp(.1,near>0?.2:1.3,hi));e.addScaledVector(n,-e.dot(n)).normalize(); // elbows point out at address; the arm that crosses the chest bends forward, clear of it
+   const E=S0.clone().add(H0).multiplyScalar(.5).addScaledVector(e,Math.sqrt(Math.max(.0036,ARM*ARM-l*l/4)));lay(up,S0,E);lay(lo,E,H0)}};
  o.pose(0);return o}
 const FACE=k=>Math.PI/2-k; // body yaw for an aim angle
 
