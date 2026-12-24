@@ -415,7 +415,7 @@ function begin(i){ball=V(P.x,hAt(P.x,P.z)+.11,P.z);ballM.visible=true;ballM.posi
 const pickClub=d=>{if(lieS=='green')return 7;if(lieS=='sand')return d>75?5:6;const m=SURF[lieS].p;for(let k=6;k>=0;k--)if(flat(CLUBS[k],m)>=d-2)return k==0&&lieS!='tee'?1:k;return lieS=='tee'?0:1};
 function place(){const i=g.cur,x=ball.x-Math.cos(aim)*1.05,z=ball.z-Math.sin(aim)*1.05;for(const k of['elf','santa']){const o=rigs[i][k];o.g.position.set(x,hAt(x,z),z);o.g.rotation.y=FACE(aim);o.wood.visible=club<2;o.iron.visible=club>1}}
 function gallery(i){const pt=lieS=='green';let k=0;const A=aim;rigs.forEach((r,j)=>{if(j==i||g.pl[j].done&&!pt)return;const f=pt?distPin(P)+4.5:5+k*2.5,s=pt?[-1.6,1.6,-3.2,3.2][k]:[2.8,2.35,4.2,3.5][k],x=ball.x+Math.sin(A)*f+Math.cos(A)*s,z=ball.z-Math.cos(A)*f+Math.sin(A)*s;put(j,x,z,Math.atan2(ball.x-x,ball.z-z));k++})}
-function ready(){closeSheet();mode='aim';pull=0;busy=false;rigs[g.cur].th=0;rigs[g.cur].look=0;$('hud').hidden=false;shiftT=.13;hud()}
+function ready(){closeSheet();mode='aim';sw=null;hold=0;pull=0;busy=false;rigs[g.cur].th=0;rigs[g.cur].look=0;$('hud').hidden=false;shiftT=.13;hud()}
 let landing=null;
 function hud(){const c=CLUBS[club],s=SURF[lieS],d=distPin(P);$('who').innerHTML=`${hatOf(g.cur)}<div><h2>${esc(P.n)}</h2><p>Hole ${g.hi+1}, par ${C.par}. Shot ${P.st+1}${P.sc.length?`. Total ${rel(toPar(P))}`:''} ${cups(P.dr)}</p></div>`;
  $('cn').textContent=c.n;$('cd').textContent=c.putt?'up to '+Math.round(puttMax*3)+' ft':'up to '+Math.round(flat(c,s.p))+' yd';$('lie').textContent=s.n+(s.p<1?`, ${Math.round(s.p*100)}% power`:'');
@@ -545,25 +545,36 @@ $('tc').onclick=()=>{if(mode!='aim')return;mode='card';sheet(`<h2>Scores</h2><p>
 $('map').onclick=()=>{scout=!scout;setZoom(false);camK=4};
 function setZoom(v){zoom=clamp(+v,0,1.7);$('zm').textContent=zoom>.15?'Zoom in':'Zoom out';tog('zm',zoom>.15)}$('zm').onclick=()=>{scout=false;setZoom(zoom>.15?0:1);camK=4};
 {const c=$('c'),pt=new Map;let gap=0;const end=e=>{pt.delete(e.pointerId);gap=0};
- c.onpointerdown=e=>{if(pt.size>1)return;pt.set(e.pointerId,[e.clientX,e.clientY]);gap=0;try{c.setPointerCapture(e.pointerId)}catch(_){}};
+ c.onpointerdown=e=>{if(e.isPrimary)pt.clear();if(pt.size>1)return;pt.set(e.pointerId,[e.clientX,e.clientY]);gap=0;try{c.setPointerCapture(e.pointerId)}catch(_){}};
  c.onpointermove=e=>{const o=pt.get(e.pointerId);if(!o)return;const dx=e.clientX-o[0];o[0]=e.clientX;o[1]=e.clientY;if(mode!='aim'||busy)return;
   if(pt.size==2){const[a,b]=[...pt.values()],d=Math.max(30,Math.hypot(a[0]-b[0],a[1]-b[1]));if(gap){scout=false;camK=9;setZoom(zoom+Math.log(gap/d)*1.15)}gap=d}else turn(dx*(CLUBS[club].putt?.0011:.0017))};c.onpointerup=c.onpointercancel=end}
 let sw=null;{const p=$('pad'),MIN=.02;
- const mv=e=>{sw.d=clamp(e.clientY-sw.y0,0,SAFE+padR.len*1.12);pull=Math.max(0,(sw.d-SAFE)/padR.len);sw.h.push([e.timeStamp,e.clientY,pull]);if(sw.h.length>40)sw.h.shift()};
- p.onpointerdown=e=>{if(mode!='aim'||busy||sw)return;e.preventDefault();audio();try{p.setPointerCapture(e.pointerId)}catch(_){}const r=p.getBoundingClientRect();sw={id:e.pointerId,y0:Math.min(e.clientY,r.bottom-4-SAFE-padR.len*1.12),d:0,h:[]};scout=false;mv(e)};
- p.onpointermove=e=>{if(sw&&e.pointerId==sw.id)mv(e)};
- p.onpointerup=e=>{if(!sw||e.pointerId!=sw.id)return;let v=pull;if(v>MIN){ // a lifting finger smears a few pixels: use where it rested just before
+ const mv=e=>{sw.t=e.timeStamp;sw.d=clamp(e.clientY-sw.y0,0,SAFE+padR.len*1.12);pull=Math.max(0,(sw.d-SAFE)/padR.len);sw.h.push([e.timeStamp,e.clientY,pull]);if(sw.h.length>40)sw.h.shift()};
+ p.onpointerdown=e=>{if(mode!='aim'||busy||sw&&!e.isPrimary&&e.timeStamp-sw.t<700)return;e.preventDefault(); // a first finger landing means the last one is gone, even if its release never arrived
+  audio();try{p.setPointerCapture(e.pointerId)}catch(_){}const r=p.getBoundingClientRect();sw={id:e.pointerId,y0:Math.min(e.clientY,r.bottom-4-SAFE-padR.len*1.12),d:0,h:[],t:e.timeStamp};scout=false;mv(e)};
+ const drop=()=>{hold=0;if(sw){sw=null;pull=0}},up=e=>{if(!sw||e.pointerId!=sw.id)return;let v=pull;if(v>MIN){ // a lifting finger smears a few pixels: use where it rested just before
    const k=sw.h.filter(q=>e.timeStamp-q[0]>50).pop();if(k&&k[2]>MIN&&Math.abs(k[1]-e.clientY)<7)v=k[2]}
   sw=null;if(v>MIN)strike(v,0);else pull=0};
- p.onpointercancel=e=>{if(sw&&e.pointerId==sw.id){sw=null;pull=0}}}
+ p.onpointermove=e=>{if(sw&&e.pointerId==sw.id)mv(e)};
+ // iOS can swallow a release, so listen everywhere and never leave a swing half pulled
+ addEventListener('pointerup',up);addEventListener('pointercancel',e=>{if(sw&&e.pointerId==sw.id)drop()});
+ p.addEventListener('lostpointercapture',e=>{const s0=sw;if(s0&&e.pointerId==s0.id)setTimeout(()=>{if(sw===s0)drop()},120)});
+ addEventListener('touchend',e=>{const s0=sw;if(s0&&!e.touches.length)setTimeout(()=>{if(sw===s0)up({pointerId:s0.id,timeStamp:1e15,clientY:1e9})},60)});
+ addEventListener('touchcancel',drop);addEventListener('blur',drop);addEventListener('pagehide',drop);document.addEventListener('visibilitychange',()=>{if(document.hidden)drop()})}
 let key=0;addEventListener('keydown',e=>{if(mode!='aim'||busy||e.target.tagName=='INPUT')return;const k=e.key;if(k=='ArrowLeft')turn(-.01);else if(k=='ArrowRight')turn(.01);else if(k=='ArrowUp')setClub(club-1);else if(k=='ArrowDown')setClub(club+1);else if(k==' '){e.preventDefault();if(!e.repeat&&!busy){key=1;pull=0}}});
 addEventListener('keyup',e=>{if(e.key==' '&&key){key=0;if(pull>.03)strike(pull,(Math.random()-.5)*.12)}});
 for(const k of['gesturestart','dblclick','contextmenu'])document.addEventListener(k,e=>e.preventDefault(),{passive:false});
 document.addEventListener('visibilitychange',()=>{if(AC)document.hidden?AC.suspend():sound&&AC.resume()});
 
 /* ---------- frame ---------- */
-let acc=0,lastH='';
-function tick(dt){clock+=dt;const d=P&&(mode=='aim'||mode=='swing'||mode=='fly')?dizzy(P.dr):0;
+let acc=0,lastH='',wdM='',wdT=0;
+// if a shot or a bot's turn stops moving along, push it on instead of leaving the game stuck
+function watchdog(dt){const k=mode+(g?g.cur+'.'+(P?P.st:''):'');if(k!=wdM||bot){wdM=k;wdT=0;return}wdT+=dt;
+ if(mode=='swing'&&wdT>4){wdT=0;anim=null;P.bot?botTurn():ready()}
+ else if(mode=='fly'&&wdT>40){wdT=0;const f=flying;if(!f)return nextTurn();if(![f.q.x,f.q.y,f.q.z].every(isFinite))f.q.copy(f.from);result('stop')}
+ else if(mode=='rest'&&wdT>9){wdT=0;nextTurn()}
+ else if(mode=='aim'&&P&&P.bot&&wdT>6){wdT=0;botTurn()}}
+function tick(dt){clock+=dt;watchdog(dt);const d=P&&(mode=='aim'||mode=='swing'||mode=='fly')?dizzy(P.dr):0;
  sky.material.uniforms.t.value=clock;sky.position.set(camP.x,0,camP.z);
  {const a=cloth.geometry.attributes.position,w=g?g.wind:[1.2,8];for(let i=0;i<a.count;i++){const x=a.getX(i);a.setZ(i,Math.sin(x*4-clock*(4+w[1]*.5))*.13*x)}a.needsUpdate=true;cloth.rotation.y=Math.PI/2-w[0];const s=clamp(camP.distanceTo(flag.position)/45,1,3.2);flag.scale.set(s,Math.min(s,2),s)}
  flag.visible=mode!='score'&&mode!='cart';
