@@ -449,8 +449,8 @@ function botPlan(){const m=SURF[lieS].p,d=distPin(P),putt=!!CLUBS[club].putt,ful
  attempt(club,0);if(!putt&&best.score>9&&club<6)attempt(club+1,0);if(!putt&&best.score>25)for(const o of[-.12,.12,-.28,.28])attempt(Math.min(6,club+1),o);
  return best}
 function botTurn(){ready();$('hud').hidden=true;busy=true;toast(P.n,`${distPin(P)<40&&lieS=='green'?'Putting from':'Playing from'} ${dtxt(distPin(P))}`,1300);
- // the errors below set how good bots are: about half a stroke over par a hole
- later(()=>{const s=botPlan(),pt=!!CLUBS[s.club].putt;club=s.club;place();bot={t:0,from:aim,a:s.a+gauss()*(pt?.075:.08),p:clamp(s.p*(1+gauss()*(pt?.32:.16)),.04,1.08),dev:gauss()*(pt?.4:1.2)}},700)}
+ // the errors below set how good bots are: about half a stroke over par a hole sober. Each drink (w) makes every miss bigger
+ later(()=>{const s=botPlan(),pt=!!CLUBS[s.club].putt,w=1+Math.min(1.8,P.dr*.25);club=s.club;place();bot={t:0,from:aim,a:s.a+gauss()*w*(pt?.075:.08),p:clamp(s.p*(1+gauss()*w*(pt?.32:.16)),.04,1.08),dev:gauss()*w*(pt?.4:1.2)}},700)}
 function botTick(dt){const b=bot;b.t+=dt;aim=lerp(b.from,b.a,sst(0,.6,b.t));place();pull=b.p*sst(.6,1.5,b.t);if(b.t>1.65){bot=null;pull=0;busy=false;strike(b.p,b.dev)}}
 
 let sideA=0,flying=null;
