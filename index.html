@@ -57,6 +57,8 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--gold);outline-o
 .go{display:block;width:100%;background:var(--red);color:#fff;border-radius:18px;height:58px;font:800 21px Grandstander,Nunito,sans-serif;box-shadow:0 4px 0 var(--deep);margin-top:14px}
 .hr{display:grid;grid-template-columns:1.6fr 1fr;gap:8px}.hr .step{margin:0}.hr .chips button{height:50px}
 #sheet .rules{margin:12px 0 0;padding:0;list-style:none;display:grid;gap:9px}#sheet .rules b{color:var(--pine)}#sheet .go#ok{box-shadow:0 4px 0 var(--deep),0 20px 0 6px #fff}
+#skip{position:absolute;left:50%;bottom:26px;transform:translateX(-50%);background:var(--pine);color:#fff;border-radius:16px;padding:0 24px;height:50px;font-weight:800;font-size:17px;box-shadow:0 3px 0 #072b20}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:4px}.two .alt{margin:0;background:var(--ice);border-radius:14px;height:46px}.bt{flex:none;background:var(--ice);color:var(--pine);border-radius:9px;padding:4px 9px;font-size:14px;font-weight:800}
 #how{position:absolute;right:18px;top:20px;border-radius:50%;background:var(--pine);color:#fff;font-size:22px;font-weight:800}#sheet.typing #how{display:none}
 #sheet .go#st,#sheet .go#nx,#sheet .go#ok{position:sticky;bottom:-6px;outline:10px solid #fff}
 .done{display:none;position:absolute;right:18px;top:16px;background:var(--pine);color:#fff;border-radius:14px;padding:0 24px;font-weight:800;font-size:17px;z-index:2}
@@ -98,6 +100,7 @@ label.k,.k{display:block;font-weight:800;margin:10px 0 6px}
  <div id="pad" role="button" aria-label="Swing: pull down and let go. Let go in the green safe zone to cancel"><div class="rail"></div><div class="safe"></div><div class="hot"></div><div id="tk"></div><svg id="flagm" viewBox="0 0 22 22"><path d="M5 21V2l13 5-12 5" fill="#ffcf4a" stroke="#fff" stroke-width="2" stroke-linejoin="round"/></svg><div id="tip"></div>
  <svg id="knob" viewBox="0 0 48 48"><rect x="19" y="1" width="10" height="8" rx="2" fill="#ffcf4a"/><circle cx="24" cy="27" r="19" fill="#fff" stroke="#7d0c1f" stroke-width="2"/><g fill="#c9d8e0"><circle cx="17" cy="22" r="2"/><circle cx="25" cy="19" r="2"/><circle cx="32" cy="24" r="2"/><circle cx="21" cy="29" r="2"/><circle cx="29" cy="32" r="2"/><circle cx="19" cy="37" r="2"/></g></svg></div>
 </div>
+<button id="skip" hidden>Skip ahead</button>
 <div id="toast" class="f" aria-live="polite"></div>
 <div id="sheet"><h1>Golfing Santa</h1><p id="ld">Setting up the course…</p></div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
@@ -315,7 +318,8 @@ const NP=60,path=(()=>{const q=new T.BufferGeometry,a=[],ix=[];for(let i=0;i<NP;
 const ballM=new T.Mesh(sph(.11,18,14),new T.MeshPhongMaterial({color:'#ffffff',emissive:'#666677',shininess:60}));ballM.castShadow=true;S.add(ballM);
 const others=[];for(let i=0;i<5;i++){const m=new T.Mesh(ballM.geometry,new T.MeshPhongMaterial({color:COLORS[i],emissive:COLORS[i],emissiveIntensity:.3}));m.visible=false;S.add(m);others.push(m)}
 const puff=pts(70,.6,'#ffffff',.95);let puffV=[],puffT=9;puff.visible=false;
-function burst(p,sp=4){puffT=0;puff.visible=true;puffV=[];const a=puff.geometry.attributes.position;for(let i=0;i<70;i++){a.setXYZ(i,p.x,p.y,p.z);const t=Math.random()*6.28;puffV.push([Math.cos(t)*sp*Math.random(),sp*(.3+Math.random()),Math.sin(t)*sp*Math.random()])}}
+let quiet=false; // true while a bot tries shots in its head
+function burst(p,sp=4){if(quiet)return;puffT=0;puff.visible=true;puffV=[];const a=puff.geometry.attributes.position;for(let i=0;i<70;i++){a.setXYZ(i,p.x,p.y,p.z);const t=Math.random()*6.28;puffV.push([Math.cos(t)*sp*Math.random(),sp*(.3+Math.random()),Math.sin(t)*sp*Math.random()])}}
 
 /* ---------- drink cart ---------- */
 const cart=new T.Group;{const RD='#d3162f',GD='#ffcf4a',WD='#7a4a2b',p=[[box(2.6,.8,1.5),RD,[0,.85,0]],[box(2.7,.12,1.6),GD,[0,1.28,0]],[box(2.7,.1,1.6),GD,[0,.46,0]]];
@@ -345,8 +349,8 @@ let AC=null,sound=store.get('sound')!==false,noteAt=0,tune=0,ni=0;
 const TUNES=['e2e2e4e2e2e4e2g2c3d1e8f2f2f3f1f2e2e2e1e1e2d2d2e2d4g4e2e2e4e2e2e4e2g2c3d1e8f2f2f3f1f2e2e2e1e1g2g2f2d2c8','g3f1e2d2c2d2e2c2d1e1f1d1e3d1c2b2c4g3f1e2d2c2d2e2c2d1e1f1d1e3d1c2b2c4d3e1f2d2e3f1g2d2e1w1g2a1h1C2h2a2g4g3f1e2d2c2d2e2c2a1a1a1a1g3f1e2d2c4'];
 const SEMI={b:-1,c:0,d:2,e:4,f:5,w:6,g:7,a:9,h:11,C:12};
 function audio(){if(!sound)return;try{AC=AC||new(window.AudioContext||webkitAudioContext);AC.resume();}catch(e){}}
-function tone(f,t,d,v,type='sine',f2){if(!AC||!sound)return;const o=AC.createOscillator(),g=AC.createGain();o.type=type;o.frequency.setValueAtTime(f,t);if(f2)o.frequency.exponentialRampToValueAtTime(f2,t+d);g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(.0001,t+d);o.connect(g).connect(AC.destination);o.start(t);o.stop(t+d)}
-function noise(d,v,fr){if(!AC||!sound)return;const b=AC.createBuffer(1,AC.sampleRate*d,AC.sampleRate),a=b.getChannelData(0);for(let i=0;i<a.length;i++)a[i]=(Math.random()*2-1)*(1-i/a.length)**3;const s=AC.createBufferSource(),f=AC.createBiquadFilter(),g=AC.createGain();s.buffer=b;f.type='bandpass';f.frequency.value=fr;g.gain.value=v;s.connect(f).connect(g).connect(AC.destination);s.start()}
+function tone(f,t,d,v,type='sine',f2){if(quiet||!AC||!sound)return;const o=AC.createOscillator(),g=AC.createGain();o.type=type;o.frequency.setValueAtTime(f,t);if(f2)o.frequency.exponentialRampToValueAtTime(f2,t+d);g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(.0001,t+d);o.connect(g).connect(AC.destination);o.start(t);o.stop(t+d)}
+function noise(d,v,fr){if(quiet||!AC||!sound)return;const b=AC.createBuffer(1,AC.sampleRate*d,AC.sampleRate),a=b.getChannelData(0);for(let i=0;i<a.length;i++)a[i]=(Math.random()*2-1)*(1-i/a.length)**3;const s=AC.createBufferSource(),f=AC.createBiquadFilter(),g=AC.createGain();s.buffer=b;f.type='bandpass';f.frequency.value=fr;g.gain.value=v;s.connect(f).connect(g).connect(AC.destination);s.start()}
 const bell=(l,v=.12,gap=.1)=>AC&&l.forEach((s,i)=>{const f=523*2**(s/12),t=AC.currentTime+i*gap;tone(f,t,.9,v);tone(f*2.76,t,.4,v*.3)});
 const SFX={hit:p=>{noise(.12,.9*p+.2,2200);AC&&tone(900,AC.currentTime,.07,.25,'triangle',200)},putt:()=>AC&&tone(700,AC.currentTime,.06,.25,'triangle',350),thud:v=>noise(.16,v,320),tree:()=>noise(.3,.7,900),cup:()=>{noise(.1,.5,1500);bell([12,16,19,24],.13)},santa:()=>bell([0,4,7,12,7,12,16,19,24],.13,.09),bad:()=>AC&&tone(300,AC.currentTime,.5,.15,'triangle',110),cart:()=>{for(let i=0;i<6;i++)AC&&tone(3200+(i%2)*500,AC.currentTime+i*.16,.14,.06)},sip:()=>AC&&[0,1,2].forEach(i=>tone(200+i*50,AC.currentTime+i*.13,.12,.2,'sine',420+i*60))};
 function music(){if(!AC||!sound||AC.state!='running'||document.hidden)return;if(noteAt<AC.currentTime-1)noteAt=AC.currentTime+.2;while(noteAt<AC.currentTime+.4){const s=TUNES[tune],n=SEMI[s[ni]],l=+s[ni+1]*.135,f=523*2**(n/12);tone(f,noteAt,.7,.034);tone(f*3,noteAt,.25,.008);if(l>.2)tone(f/4,noteAt,.35,.03,'triangle');noteAt+=l;ni+=2;if(ni>=s.length){ni=0;tune=1-tune;noteAt+=1.6}}}
@@ -362,7 +366,7 @@ function powerFor(c,d){if(c.putt)return d/puttMax;for(let p=.02;p<=1.12;p+=.02)i
 
 /* ---------- game state ---------- */
 let g=null,P=null,rigs=[],mode='menu',club=0,aim=0,aimW=0,scout=false,zoom=0,showPath=store.get('path')!==false,pull=0,lieS='tee',ball=null,anim=null,shift=.2,shiftT=.2,clock=0,busy=false,buyer=0,drink=0;
-let setup={names:['','','','',''],n:2,holes:3,every:2};
+let setup={names:['','','','',''],bots:[],n:2,holes:3,every:2};
 const rel=n=>n==0?'E':n>0?'+'+n:'−'+-n,tot=p=>p.sc.reduce((a,b)=>a+b,0),par=n=>HOLES.slice(0,n).reduce((a,h)=>a+h.par,0),toPar=p=>tot(p)-par(p.sc.length);
 const hat=(c,santa)=>`<svg class="h" viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="26" r="11" fill="#f2c19b"/>${santa?'<path d="M8 26q1 13 12 13t12-13q-5 4-12 4t-12-4" fill="#fff"/>':'<path d="M9 27l-7-6 8 0zM31 27l7-6-8 0z" fill="#f2c19b"/>'}<path d="M8 20Q12 3 26 4q8 1 9 10-6-4-7 6z" fill="${santa?'#d3162f':c}" stroke="#fff" stroke-width="1.5"/><rect x="6" y="17" width="28" height="6" rx="3" fill="#fff" stroke="#c9d8e0"/><circle cx="35" cy="14" r="4" fill="${santa?'#fff':'#ffcf4a'}" stroke="#c9d8e0"/><circle cx="16" cy="27" r="1.6" fill="#2a0d14"/><circle cx="24" cy="27" r="1.6" fill="#2a0d14"/></svg>`;
 const mug='<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2 4h9v9a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2z" fill="#c2182f"/><path d="M11 6h2q2 0 2 3t-2 3h-2" fill="none" stroke="#c2182f" stroke-width="1.6"/><path d="M1 4q0-3 3-2 2-2 4 0 4-1 4 2z" fill="#f3d9a0"/></svg>';
@@ -371,8 +375,8 @@ const hatOf=i=>hat(COLORS[g.pl[i].c],g.santa==i);
 function save(ph){if(ph)g.ph=ph;store.set('game',g)}
 const sheet=(h,sh=.24)=>{$('sheet').innerHTML=h;$('sheet').hidden=false;$('sheet').scrollTop=0;$('hud').hidden=true;shiftT=sh};
 const closeSheet=()=>{$('sheet').hidden=true};
-let toastT=0;function toast(a,b='',ms=1900){$('toast').innerHTML=esc(a)+(b?`<small>${esc(b)}</small>`:'');$('toast').className='f on';clearTimeout(toastT);toastT=setTimeout(()=>$('toast').className='f',ms)}
-const later=(f,ms)=>{const t=g;setTimeout(()=>{if(g===t)f()},ms)};
+let toastT=0;function toast(a,b='',ms=1900){if(quiet)return;$('toast').innerHTML=esc(a)+(b?`<small>${esc(b)}</small>`:'');$('toast').className='f on';clearTimeout(toastT);toastT=setTimeout(()=>$('toast').className='f',ms)}
+const later=(f,ms)=>{const t=g;setTimeout(()=>{if(g===t)f()},rushing()?ms/6:ms)};
 
 function makeRigs(l){rigs.forEach(r=>{for(const k of['elf','santa']){S.remove(r[k].g);r[k].g.traverse(o=>o.geometry&&o.geometry.dispose())}});rigs=l.map((c,i)=>{const r={elf:golfer(COLORS[c],SKINS[c],false),santa:golfer(COLORS[c],SKINS[c],true),is:false,phase:i*1.3,th:0,look:0,cheer:0};S.add(r.elf.g,r.santa.g);r.santa.g.visible=false;return r})}
 const rig=i=>rigs[i].is?rigs[i].santa:rigs[i].elf;
@@ -391,15 +395,16 @@ function aimCam(){const dx=Math.sin(aim),dz=-Math.cos(aim),pt=CLUBS[club].putt;
 /* ---------- turn flow ---------- */
 const ORDER=()=>{const k=g.pl.map((_,i)=>i);if(g.hi>0)k.sort((a,b)=>g.pl[a].sc[g.hi-1]-g.pl[b].sc[g.hi-1]||a-b);return k};
 const distPin=p=>Math.hypot(p.x-C.pin[0],p.z-C.pin[1]);
-function startGame(){const names=setup.names.slice(0,setup.n).map((s,i)=>s.trim()||'Player '+(i+1));g={v:1,n:setup.holes,every:setup.every,hi:0,santa:setup.n==1?0:-1,cur:-1,pl:names.map((n,i)=>({n,c:i,sc:[],putts:0,dr:0})),ph:'play'};makeRigs(g.pl.map(p=>p.c));if(g.santa==0)skin(0,true);startHole()}
+function startGame(){const names=setup.names.slice(0,setup.n).map((s,i)=>s.trim()||'Player '+(i+1));bot=null;hurry=false;g={v:1,n:setup.holes,every:setup.every,hi:0,santa:setup.n==1?0:-1,cur:-1,pl:names.map((n,i)=>({n,c:i,bot:!!(setup.bots||[])[i],sc:[],putts:0,dr:0})),ph:'play'};makeRigs(g.pl.map(p=>p.c));if(g.santa==0)skin(0,true);startHole()}
 function startHole(){const a=Math.random()*6.283,s=Math.round(3+Math.random()*(g.hi%4==3?17:12));g.wind=[a,s];g.pl.forEach(p=>Object.assign(p,{x:0,z:0,st:0,done:false,teed:false,putts:0}));g.cur=-1;save('play');buildHole(g.hi);intro()}
 function intro(){mode='intro';introT=0;cart.visible=false;rigs.forEach(r=>r.on=false);ballM.visible=false;path.visible=beads.visible=false;others.forEach(o=>o.visible=false);
  const D=C.D;sheet(`<h2>Hole ${g.hi+1}: ${esc(D.n)}</h2><p>Par ${D.par}, ${D.L} yards. Wind ${g.wind[1]} mph.</p><button class="go" id="tee">Tee off</button>`,.1);$('tee').onclick=()=>{audio();nextTurn()}}
 let introT=0;
-function nextTurn(){const left=g.pl.map((p,i)=>i).filter(i=>!g.pl[i].done);if(!left.length)return endHole();
+function nextTurn(){const left=g.pl.map((p,i)=>i).filter(i=>!g.pl[i].done);bot=null;if(!left.length)return endHole();
  let i=ORDER().find(k=>!g.pl[k].done&&!g.pl[k].teed);if(i==null)i=left.reduce((a,b)=>distPin(g.pl[b])>distPin(g.pl[a])+.01?b:a);
- const same=g.cur==i;g.cur=i;P=g.pl[i];save('play');begin(i);
- if(g.pl.length>1&&!same){mode='pass';sheet(`<div class="row">${hatOf(i)}<h2 style="overflow-wrap:anywhere">Pass the phone to ${esc(P.n)}</h2></div><p>${P.st?`Stroke ${P.st+1}, ${dtxt(distPin(P))} from the pin.`:'First shot of the hole.'} ${P.dr?`${P.dr} drink${P.dr>1?'s':''} in, so expect a wobble.`:''}</p><button class="go" id="rdy">I’m ready</button>`,.12);$('rdy').onclick=()=>{audio();ready()}}else ready()}
+ g.cur=i;P=g.pl[i];if(P.bot){save('play');begin(i);return botTurn()}
+ const same=g.hum==i||g.pl.filter(p=>!p.bot).length==1;g.hum=i;hurry=false;save('play');begin(i);
+ if(!same){mode='pass';sheet(`<div class="row">${hatOf(i)}<h2 style="overflow-wrap:anywhere">Pass the phone to ${esc(P.n)}</h2></div><p>${P.st?`Stroke ${P.st+1}, ${dtxt(distPin(P))} from the pin.`:'First shot of the hole.'} ${P.dr?`${P.dr} drink${P.dr>1?'s':''} in, so expect a wobble.`:''}</p><button class="go" id="rdy">I’m ready</button>`,.12);$('rdy').onclick=()=>{audio();ready()}}else ready()}
 const dtxt=d=>lieS=='green'||d<12?Math.max(1,Math.round(d*3))+' ft':Math.round(d)+' yd';
 function begin(i){ball=V(P.x,hAt(P.x,P.z)+.11,P.z);ballM.visible=true;ballM.position.copy(ball);ballM.scale.setScalar(1);trailN=0;trail.geometry.setDrawRange(0,0);lieS=surf(P.x,P.z);scout=false;setZoom(false);cart.visible=false;
  const d=distPin(P);puttMax=Math.max(4,Math.ceil(d*1.7));club=pickClub(d);
@@ -423,10 +428,30 @@ function setClub(k){if(mode!='aim')return;club=(k+8)%8;if(CLUBS[club].putt)puttM
 function pathUpdate(){const c=CLUBS[club],m=SURF[lieS].p,p=(pull>.03?pull:1)*(c.putt?1:m),a=aim+aimW,v=launch(c,p,a);let q=ball.clone(),out=[q.clone()];
  if(c.putt){const d=puttMax*p;for(let i=1;i<40;i++){const x=ball.x+Math.sin(a)*d*i/39,z=ball.z-Math.cos(a)*d*i/39;out.push(V(x,hAt(x,z)+.08,z))}}
  else for(let i=0;i<900;i++){v.y-=G0/60;q.addScaledVector(v,1/60);if(v.y<0&&q.y<=hAt(q.x,q.z)){q.y=hAt(q.x,q.z);out.push(q.clone());break}out.push(q.clone())}
- landing=out[out.length-1];const vis=showPath&&mode=='aim';path.visible=vis;if(!vis)return;
+ landing=out[out.length-1];const vis=showPath&&mode=='aim'&&!P.bot;path.visible=vis;if(!vis)return;
  const P3=path.geometry.attributes.position,at=i=>{const f=clamp(i/(NP-1),0,1)*(out.length-1),k=f|0;return out[k].clone().lerp(out[Math.min(k+1,out.length-1)],f-k)},sd=V(Math.cos(a),0,Math.sin(a));
  for(let i=0;i<NP;i++){const w=at(i),n=at(i+1).sub(at(i-1)).cross(w.clone().sub(camP));if(n.lengthSq()>1e-8){n.normalize();if(n.dot(sd)<0)n.negate();sd.copy(n)}const h=.0088*Math.max(w.distanceTo(camP),3);P3.setXYZ(i*2,w.x-sd.x*h,w.y-sd.y*h,w.z-sd.z*h);P3.setXYZ(i*2+1,w.x+sd.x*h,w.y+sd.y*h,w.z+sd.z*h)}
  P3.needsUpdate=true;path.material.depthTest=!c.putt}
+
+/* ---------- bots ---------- */
+const BOTS=['Jingles','Tinsel','Frosty','Nutmeg','Pudding'];
+let bot=null,hurry=false; // bot: the swing being played out. hurry: the person tapped Skip ahead
+const rushing=()=>hurry&&!!P&&!!P.bot,gauss=()=>(Math.random()+Math.random()+Math.random()-1.5)*1.15;
+$('skip').onclick=()=>{hurry=true};
+function simShot(c,p,a){const old=flying;quiet=true;flying={v:launch(c,p,a),q:ball.clone(),air:!c.putt,first:true,keep:c.keep||1,side:0,a,t:0,from:ball.clone(),roll:0,ok:ball.clone(),dev:0,tree:0};
+ let r=0;for(let i=0;i<2600&&!r;i++)r=stepBall(1/120);const q=flying.q;flying=old;quiet=false;return{r,x:q.x,z:q.z}}
+// try a few swings toward the target, wind and slopes included, and keep the best
+function botPlan(){const m=SURF[lieS].p,d=distPin(P),putt=!!CLUBS[club].putt,full=putt?1e9:flat(CLUBS[club],m),near=full>=d-8,tx=near?C.pin[0]:ball.x+Math.sin(aim)*full,tz=near?C.pin[1]:ball.z-Math.cos(aim)*full;
+ const D=Math.hypot(tx-ball.x,tz-ball.z),A=Math.atan2(tx-ball.x,-(tz-ball.z));let best=null;
+ const attempt=(k,off)=>{const c=CLUBS[k];let a=A+off,p=c.putt?D/puttMax:Math.min(1,powerFor(c,D)/m);for(let i=0;i<5;i++){const e=simShot(c,c.putt?p:p*m,a),l=Math.hypot(e.x-ball.x,e.z-ball.z)||.1,s=surf(e.x,e.z);
+   const score=e.r=='in'?0:Math.hypot(e.x-tx,e.z-tz)+(e.r=='out'?90:putt?0:s=='sand'?12:s=='snow'?8:s=='ice'?5:0);if(!best||score<best.score)best={score,club:k,a,p};if(!score)return;
+   let da=A-Math.atan2(e.x-ball.x,-(e.z-ball.z));da=Math.atan2(Math.sin(da),Math.cos(da));if(!off)a+=clamp(da,-.3,.3);p=clamp(p*(1+(D/l-1)*.6),.04,1.05)}};
+ attempt(club,0);if(!putt&&best.score>9&&club<6)attempt(club+1,0);if(!putt&&best.score>25)for(const o of[-.12,.12,-.28,.28])attempt(Math.min(6,club+1),o);
+ return best}
+function botTurn(){ready();$('hud').hidden=true;busy=true;toast(P.n,`${distPin(P)<40&&lieS=='green'?'Putting from':'Playing from'} ${dtxt(distPin(P))}`,1300);
+ // the errors below set how good bots are: about half a stroke over par a hole
+ later(()=>{const s=botPlan(),pt=!!CLUBS[s.club].putt;club=s.club;place();bot={t:0,from:aim,a:s.a+gauss()*(pt?.075:.08),p:clamp(s.p*(1+gauss()*(pt?.32:.16)),.04,1.08),dev:gauss()*(pt?.4:1.2)}},700)}
+function botTick(dt){const b=bot;b.t+=dt;aim=lerp(b.from,b.a,sst(0,.6,b.t));place();pull=b.p*sst(.6,1.5,b.t);if(b.t>1.65){bot=null;pull=0;busy=false;strike(b.p,b.dev)}}
 
 let sideA=0,flying=null;
 function strike(power,dev){if(mode!='aim'||busy)return;busy=true;const d=dizzy(P.dr),c=CLUBS[club];
@@ -465,14 +490,17 @@ function scores(old){mode='score';const fin=g.hi+1>=g.n,W2=g.pl[g.santa];beads.v
  const solo=g.pl.length==1;
  sheet(`<h2>${fin?(solo?`Round done, ${esc(W2.n)}`:`${esc(W2.n)} wins Christmas`):solo?`Hole ${g.hi+1} done`:chg?`${esc(W2.n)} is ${old<0?'':'the new '}Santa`:`${esc(W2.n)} stays Santa`}</h2><p>${fin?`Final score after ${g.n} hole${g.n>1?'s':''}, par ${par(g.n)}.`:`After hole ${g.hi+1} of ${g.n}.`}${solo?'':fin?'':' On a tie, whoever has the suit keeps it.'}</p>${rows()}<button class="go" id="nx">${fin?'Play again':cartDue()?'Here comes the drink cart':'Next hole'}</button>`,.26);
  if(fin)store.set('game',null);
- $('nx').onclick=()=>{audio();if(fin)return menu();if(cartDue()){buyer=0;g.buyer=0;save('cart');startCart()}else advance()}}
+ $('nx').onclick=()=>{audio();if(fin)return menu();if(cartDue()){buyer=0;g.buyer=0;g.log=[];save('cart');startCart()}else advance()}}
 function advance(){g.hi++;startHole()}
 let cartT=0;function startCart(){mode='cart';cart.visible=true;cartT=0;rigs.forEach(r=>r.on=false);const x=C.g[0],z=C.g[1]+3;const y=hAt(x,z);camT.set(x-.3,y+2.7,z+Math.max(9,5.9/cam.aspect));lookT.set(x-.3,y+1.2,z);camK=3;ballM.visible=false;others.forEach(o=>o.visible=false);SFX.cart();buyer=g.buyer||0;askBuyer()}
-function askBuyer(){if(buyer>=g.pl.length){save();cart.leave=1;sheet(`<h2>Bottoms up</h2><p>The more drinks, the dizzier the screen. One wears off after every ${SHOTS_PER_DRINK} shots you take.</p>${g.pl.map((p,i)=>`<div class="pl">${hatOf(i)}<b>${esc(p.n)}</b><div class="n">${p.dr}<small>drink${p.dr==1?'':'s'}</small></div></div>`).join('')}<button class="go" id="nx">Next hole</button>`,.24);$('nx').onclick=()=>{cart.leave=0;advance()};return}
+function treat(from,to){g.pl[to].dr++;(g.log=g.log||[]).push([from,to])}
+function askBuyer(){while(buyer<g.pl.length&&g.pl[buyer].bot){const o=g.pl.map((_,i)=>i).filter(i=>i!=buyer);treat(buyer,g.santa!=buyer&&Math.random()<.4?g.santa:o[Math.random()*o.length|0]);buyer++;g.buyer=buyer;save('cart')} // bots like to slow the leader down
+ const from=i=>{const l=(g.log||[]).filter(x=>x[1]==i).map(x=>esc(g.pl[x[0]].n));return l.length?`<small style="display:block">From ${l.join(', ')}</small>`:''};
+ if(buyer>=g.pl.length){save();cart.leave=1;sheet(`<h2>Bottoms up</h2><p>The more drinks, the dizzier the screen. One wears off after every ${SHOTS_PER_DRINK} shots you take.</p>${g.pl.map((p,i)=>`<div class="pl">${hatOf(i)}<div><b>${esc(p.n)}</b>${from(i)}</div><div class="n">${p.dr}<small>drink${p.dr==1?'':'s'}</small></div></div>`).join('')}<button class="go" id="nx">Next hole</button>`,.24);$('nx').onclick=()=>{cart.leave=0;advance()};return}
  cart.leave=0;const b=g.pl[buyer];sheet(`<div class="row">${hatOf(buyer)}<h2 style="overflow-wrap:anywhere">${esc(b.n)}, buy someone a drink?</h2></div><p>One drink each. Pick it, then pick who gets it.</p><div class="chips" style="grid-auto-flow:row;grid-template-columns:1fr 1fr">${DRINKS.map((d,i)=>`<button data-d="${i}" class="${i==drink?'on':''}">${d}</button>`).join('')}</div><div class="who2">${g.pl.map((p,i)=>i==buyer?'':`<button data-t="${i}">${hatOf(i)}<span>${esc(p.n)}<small>${p.dr?p.dr+(p.dr>1?' drinks':' drink')+' in':'Sober'}</small></span></button>`).join('')}</div><button class="alt" id="no">Don’t buy one</button>`,.25);
  const nx=()=>{buyer++;g.buyer=buyer;save('cart');askBuyer()};
  $('sheet').querySelectorAll('[data-d]').forEach(e=>e.onclick=()=>{drink=+e.dataset.d;$('sheet').querySelectorAll('[data-d]').forEach(q=>q.className=q==e?'on':'')});
- $('sheet').querySelectorAll('[data-t]').forEach(e=>e.onclick=()=>{const p=g.pl[+e.dataset.t];p.dr++;SFX.sip();toast('Cheers!',`${DRINKS[drink]} for ${p.n}`,1500);nx()});$('no').onclick=nx}
+ $('sheet').querySelectorAll('[data-t]').forEach(e=>e.onclick=()=>{const p=g.pl[+e.dataset.t];treat(buyer,+e.dataset.t);SFX.sip();toast('Cheers!',`${DRINKS[drink]} for ${p.n}`,1500);nx()});$('no').onclick=nx}
 
 /* ---------- menu ---------- */
 function menu(){g=null;P=null;mode='menu';flying=null;anim=null;cart.visible=false;$('hud').hidden=true;buildHole(0);makeRigs([0,1,2]);rigs[1].is=true;path.visible=beads.visible=false;others.forEach(o=>o.visible=false);
@@ -480,22 +508,22 @@ function menu(){g=null;P=null;mode='menu';flying=null;anim=null;cart.visible=fal
 const typing=()=>document.activeElement&&document.activeElement.tagName=='INPUT',unfocus=()=>{if(typing())document.activeElement.blur()};
 function typed(){setTimeout(()=>{if(!typing()){$('sheet').classList.remove('typing');scrollTo(0,0)}},250)} // wait, so a tap on a button still lands
 document.addEventListener('pointerdown',e=>{if(typing()&&!e.target.closest('input,button'))unfocus()});
-const RULES=[['Take turns','Pass one phone around. Fewest strokes wins.'],['Swing','Pull the golf ball down, then let go. The further you pull, the harder you hit. Let go in the green zone to cancel.'],
+const RULES=[['Take turns','Pass one phone around, or add bots to play alone. Fewest strokes wins.'],['Swing','Pull the golf ball down, then let go. The further you pull, the harder you hit. Let go in the green zone to cancel.'],
  ['Wind','The white line shows your shot without wind, so aim to allow for it.'],['Santa','Whoever is winning after a hole wears the Santa suit. Everyone else is an elf.'],
  ['Drink cart','Between some holes, you can each buy another player a drink. More drinks make their screen dizzier, but they wear off.']];
 function rules(){sheet(`<h2>How to play</h2><ul class="rules">${RULES.map(([t,d])=>`<li><b>${t}:</b> ${d}</li>`).join('')}</ul><button class="go" id="ok">Let’s play</button>`,.27);$('ok').onclick=()=>{audio();menuSheet()}}
-function menuSheet(){const s=setup,sv=store.get('game'),vis=[];if(s.every)for(let k=s.every;k<s.holes;k+=s.every)vis.push(k);
+function menuSheet(){const s=setup,B=s.bots=s.bots||[],hum=s.names.slice(0,s.n).filter((_,i)=>!B[i]).length,sv=store.get('game'),vis=[];if(s.every)for(let k=s.every;k<s.holes;k+=s.every)vis.push(k);
  sheet(`<h1>Golfing Santa</h1><button id="how" aria-label="How to play">?</button>${sv&&sv.v==1?`<button class="go" id="res">Resume hole ${sv.hi+1} of ${sv.n}</button>`:''}<span class="k">Who’s playing?</span><button class="done" id="dn">Done</button>
- ${s.names.slice(0,s.n).map((n,i)=>`<div class="row">${hat(COLORS[i],false)}<input id="n${i}" maxlength="14" enterkeyhint="done" autocomplete="off" autocapitalize="words" aria-label="Name of player ${i+1}" placeholder="Player ${i+1}" value="${esc(n)}">${s.n>1?`<button data-x="${i}" aria-label="Remove player ${i+1}"><svg viewBox="0 0 20 20" style="width:18px;height:18px"><path d="M4 4l12 12M16 4L4 16" stroke="#7d0c1f" stroke-width="3" stroke-linecap="round"/></svg></button>`:''}</div>`).join('')}
- ${s.n<5?`<button class="alt" id="add">Add a player</button>`:''}
+ ${s.names.slice(0,s.n).map((n,i)=>`<div class="row">${hat(COLORS[i],false)}<input id="n${i}" maxlength="14" enterkeyhint="done" autocomplete="off" autocapitalize="words" aria-label="Name of player ${i+1}" placeholder="Player ${i+1}" value="${esc(n)}">${B[i]?'<span class="bt">Bot</span>':''}${B[i]||hum>1?`<button data-x="${i}" aria-label="Remove player ${i+1}"><svg viewBox="0 0 20 20" style="width:18px;height:18px"><path d="M4 4l12 12M16 4L4 16" stroke="#7d0c1f" stroke-width="3" stroke-linecap="round"/></svg></button>`:''}</div>`).join('')}
+ ${s.n<5?`<div class="two"><button class="alt" id="add">Add a player</button><button class="alt" id="addb">Add a bot</button></div>`:''}
  <span class="k">Holes</span><div class="hr"><div class="step f"><button id="hm" aria-label="Fewer holes">−</button><span>${s.holes}</span><button id="hp" aria-label="More holes">+</button></div><div class="chips">${[9,18].map(n=>`<button data-h="${n}" class="${n==s.holes?'on':''}">${n}</button>`).join('')}</div></div>
  <span class="k">Drink cart</span><div class="chips">${[[1,'Every hole'],[2,'Every 2'],[3,'Every 3'],[0,'Never']].map(([n,t])=>`<button data-e="${n}" class="${n==s.every?'on':''}">${t}</button>`).join('')}</div>
- <p>${s.n<2?'The cart needs at least two players.':vis.length?`Visits after hole ${vis.join(', ')}.`:'No visits this round.'}</p><button class="go" id="st">Tee off</button>`,.27);$('how').onclick=rules;
+ <p>${s.n<2?'The cart needs at least two players. Bots count.':vis.length?`Visits after hole ${vis.join(', ')}.`:'No visits this round.'}</p><button class="go" id="st">Tee off</button>`,.27);$('how').onclick=rules;
  const q=(k,f)=>$('sheet').querySelectorAll(`[data-${k}]`).forEach(e=>e.onclick=()=>{f(+e.dataset[k]);redo()}),redo=()=>{store.set('setup',setup);const t=$('sheet').scrollTop;menuSheet();$('sheet').scrollTop=t;typed()};
  $('sheet').querySelectorAll('input').forEach((e,i)=>{e.oninput=()=>{setup.names[i]=e.value;store.set('setup',setup)};e.onfocus=()=>{$('sheet').classList.add('typing');e.scrollIntoView({block:'nearest'})};e.onblur=typed;e.onkeydown=k=>{if(k.key=='Enter')e.blur()}});$('dn').onclick=unfocus;
- q('h',n=>s.holes=n);q('e',n=>s.every=n);q('x',i=>{s.names.splice(i,1);s.names.push('');s.n--});if($('add'))$('add').onclick=()=>{s.n++;redo();$('n'+(s.n-1)).focus()};
+ q('h',n=>s.holes=n);q('e',n=>s.every=n);q('x',i=>{s.names.splice(i,1);s.names.push('');B.splice(i,1);s.n--});if($('add')){$('add').onclick=()=>{B[s.n]=false;s.names[s.n]='';s.n++;redo();$('n'+(s.n-1)).focus()};$('addb').onclick=()=>{B[s.n]=true;s.names[s.n]=BOTS.find(b=>!s.names.slice(0,s.n).includes(b));s.n++;redo()}}
  $('hm').onclick=()=>{s.holes=Math.max(1,s.holes-1);redo()};$('hp').onclick=()=>{s.holes=Math.min(18,s.holes+1);redo()};$('st').onclick=()=>{audio();document.activeElement.blur();$('sheet').classList.remove('typing');scrollTo(0,0);startGame()};if($('res'))$('res').onclick=()=>{audio();resume(sv)}}
-function resume(s){g=s;makeRigs(g.pl.map(p=>p.c));rigs.forEach((r,i)=>r.is=i==g.santa);buildHole(g.hi);if(g.ph=='play'){g.cur=-1;nextTurn()}else if(g.ph=='cart')startCart(),snap();else scores(g.santa)}
+function resume(s){g=s;makeRigs(g.pl.map(p=>p.c));rigs.forEach((r,i)=>r.is=i==g.santa);buildHole(g.hi);if(g.ph=='play'){g.cur=g.hum=-1;nextTurn()}else if(g.ph=='cart')startCart(),snap();else scores(g.santa)}
 
 /* ---------- mini map ---------- */
 let mb=null,ms=null;function miniBase(){const c=mb=document.createElement('canvas');c.width=164;c.height=252;const x=c.getContext('2d'),xs=C.mid.map(p=>p[0]),cx=(Math.min(...xs)+Math.max(...xs))/2,s=Math.min(220/(C.L+30),150/(Math.max(...xs)-Math.min(...xs)+60));ms=(a,b)=>[82+(a-cx)*s,126+(b+C.L/2)*s];ms.s=s;
@@ -528,7 +556,7 @@ let sw=null;{const p=$('pad'),MIN=.02;
    const k=sw.h.filter(q=>e.timeStamp-q[0]>50).pop();if(k&&k[2]>MIN&&Math.abs(k[1]-e.clientY)<7)v=k[2]}
   sw=null;if(v>MIN)strike(v,0);else pull=0};
  p.onpointercancel=e=>{if(sw&&e.pointerId==sw.id){sw=null;pull=0}}}
-let key=0;addEventListener('keydown',e=>{if(mode!='aim'||e.target.tagName=='INPUT')return;const k=e.key;if(k=='ArrowLeft')turn(-.01);else if(k=='ArrowRight')turn(.01);else if(k=='ArrowUp')setClub(club-1);else if(k=='ArrowDown')setClub(club+1);else if(k==' '){e.preventDefault();if(!e.repeat&&!busy){key=1;pull=0}}});
+let key=0;addEventListener('keydown',e=>{if(mode!='aim'||busy||e.target.tagName=='INPUT')return;const k=e.key;if(k=='ArrowLeft')turn(-.01);else if(k=='ArrowRight')turn(.01);else if(k=='ArrowUp')setClub(club-1);else if(k=='ArrowDown')setClub(club+1);else if(k==' '){e.preventDefault();if(!e.repeat&&!busy){key=1;pull=0}}});
 addEventListener('keyup',e=>{if(e.key==' '&&key){key=0;if(pull>.03)strike(pull,(Math.random()-.5)*.12)}});
 for(const k of['gesturestart','dblclick','contextmenu'])document.addEventListener(k,e=>e.preventDefault(),{passive:false});
 document.addEventListener('visibilitychange',()=>{if(AC)document.hidden?AC.suspend():sound&&AC.resume()});
@@ -546,6 +574,7 @@ function tick(dt){clock+=dt;const d=P&&(mode=='aim'||mode=='swing'||mode=='fly')
   if(me){if(mode=='aim'){const tg=-pull*(CLUBS[club].putt?.75:2.35);r.th=lerp(r.th,tg,1-Math.exp(-dt*26))}o.pose(r.th+(mode=='aim'?Math.sin(clock*1.7)*.05*d*2:0),r.look,Math.sin(clock*1.5)*.02);o.g.rotation.z=Math.sin(clock*1.9)*.12*d;return}
   o.g.rotation.z=0;o.pose(Math.sin(clock*1.6+r.phase)*.05,0,Math.sin(clock+r.phase)*.12);o.head.rotation.x=0;o.head.rotation.y=Math.sin(clock*.8+r.phase)*.3;o.torso.position.y=.62+Math.sin(clock*2.4+r.phase)*.012});
  if(anim){anim.t+=dt;const r=rigs[g.cur],pt=CLUBS[club].putt,a=pt?.2:.13,fo=pt?.7:2.35;if(anim.t<a)r.th=lerp(anim.from,0,(anim.t/a)**2);else{if(anim.hit){anim.hit();anim.hit=null}const k=clamp((anim.t-a)/.32,0,1);r.th=fo*(1-(1-k)**3);r.look=pt?k*.35:k;if(k==1)anim=null}}
+ if(mode=='aim'&&bot)botTick(dt);
  if(mode=='aim'){if(hold)turn(hold*dt*(CLUBS[club].putt?.16:.32));if(key)pull=Math.min(1.1,pull+dt*.6);
   aimW=d*(CLUBS[club].putt?.07:.13)*(Math.sin(clock*1.35)+.5*Math.sin(clock*2.7+1));pathUpdate();aimCam();
   const h=aim.toFixed(3)+club+(pull*50|0);if(h!=lastH){lastH=h;miniDraw();windDraw()}
@@ -569,7 +598,7 @@ function tick(dt){clock+=dt;const d=P&&(mode=='aim'||mode=='swing'||mode=='fly')
  if(puffT<1.1){puffT+=dt;const a=puff.geometry.attributes.position;puffV.forEach((v,i)=>{v[1]-=7*dt;a.setXYZ(i,a.getX(i)+v[0]*dt,a.getY(i)+v[1]*dt,a.getZ(i)+v[2]*dt)});a.needsUpdate=true;puff.material.opacity=1-puffT/1.1}else puff.visible=false;
  return d}
 function draw(d){if(d>.01){pm.uniforms.t.value=clock;pm.uniforms.d.value=d;pm.uniforms.m.value=rt.texture;R.setRenderTarget(rt);R.render(S,cam);R.setRenderTarget(null);R.render(post,pc)}else R.render(S,cam)}
-let last=0;function frame(t){requestAnimationFrame(frame);const dt=clamp((t-last)/1000,0,.05);last=t;music();draw(tick(dt))}
+let last=0;function frame(t){requestAnimationFrame(frame);const dt=clamp((t-last)/1000,0,.05);last=t;music();const n=rushing()?6:1;let d=0;for(let i=0;i<n;i++)d=tick(dt);const sk=!(P&&P.bot&&!hurry&&/aim|swing|fly|rest/.test(mode));if($('skip').hidden!=sk)$('skip').hidden=sk;draw(d)}
 
 function start(d){const s=store.get('setup');if(s&&s.names)setup=Object.assign(setup,s);if(d&&d.setup)setup=d.setup;if(d&&d.snd)sound=d.snd;size();addEventListener('resize',size);menu();rules();if(d&&d.game)resume(d.game);/*TEST*/requestAnimationFrame(frame)}
 const hot=window.claude&&window.claude.hot;if(hot&&hot.snapshot)hot.snapshot(()=>({setup,game:g&&g.ph!='final'?JSON.parse(JSON.stringify(g)):null}));
