@@ -56,7 +56,9 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--gold);outline-o
 #sheet p{margin:6px 0 12px}
 .go{display:block;width:100%;background:var(--red);color:#fff;border-radius:18px;height:58px;font:800 21px Grandstander,Nunito,sans-serif;box-shadow:0 4px 0 var(--deep);margin-top:14px}
 .hr{display:grid;grid-template-columns:1.6fr 1fr;gap:8px}.hr .step{margin:0}.hr .chips button{height:50px}
-#sheet .go#st,#sheet .go#nx{position:sticky;bottom:-6px;outline:10px solid #fff}
+#sheet .rules{margin:12px 0 0;padding:0;list-style:none;display:grid;gap:9px}#sheet .rules b{color:var(--pine)}#sheet .go#ok{box-shadow:0 4px 0 var(--deep),0 20px 0 6px #fff}
+#how{position:absolute;right:18px;top:20px;border-radius:50%;background:var(--pine);color:#fff;font-size:22px;font-weight:800}#sheet.typing #how{display:none}
+#sheet .go#st,#sheet .go#nx,#sheet .go#ok{position:sticky;bottom:-6px;outline:10px solid #fff}
 .done{display:none;position:absolute;right:18px;top:16px;background:var(--pine);color:#fff;border-radius:14px;padding:0 24px;font-weight:800;font-size:17px;z-index:2}
 #sheet.typing{top:0;bottom:auto;max-height:56%;border-radius:0 0 26px 26px}#sheet.typing .done{display:block}#sheet.typing h1,#sheet.typing #res{display:none}#sheet.typing .k{line-height:36px;margin:0 0 6px}#sheet.typing .go#st{position:static}
 .go:active{transform:translateY(3px);box-shadow:0 1px 0 var(--deep)}
@@ -472,13 +474,17 @@ function menu(){g=null;P=null;mode='menu';flying=null;anim=null;cart.visible=fal
 const typing=()=>document.activeElement&&document.activeElement.tagName=='INPUT',unfocus=()=>{if(typing())document.activeElement.blur()};
 function typed(){setTimeout(()=>{if(!typing()){$('sheet').classList.remove('typing');scrollTo(0,0)}},250)} // wait, so a tap on a button still lands
 document.addEventListener('pointerdown',e=>{if(typing()&&!e.target.closest('input,button'))unfocus()});
+const RULES=[['Take turns','Pass one phone around. Fewest strokes wins.'],['Swing','Pull the golf ball down, then let go. The further you pull, the harder you hit. Let go in the green zone to cancel.'],
+ ['Wind','The white line shows your shot without wind, so aim to allow for it.'],['Santa','Whoever is winning after a hole wears the Santa suit. Everyone else is an elf.'],
+ ['Drink cart','Between some holes, you can each buy another player a drink. More drinks make their screen dizzier, but they wear off.']];
+function rules(){sheet(`<h2>How to play</h2><ul class="rules">${RULES.map(([t,d])=>`<li><b>${t}:</b> ${d}</li>`).join('')}</ul><button class="go" id="ok">Let’s play</button>`,.27);$('ok').onclick=()=>{audio();menuSheet()}}
 function menuSheet(){const s=setup,sv=store.get('game'),vis=[];if(s.every)for(let k=s.every;k<s.holes;k+=s.every)vis.push(k);
- sheet(`<h1>Golfing Santa</h1>${sv&&sv.v==1?`<button class="go" id="res">Resume hole ${sv.hi+1} of ${sv.n}</button>`:''}<span class="k">Who’s playing?</span><button class="done" id="dn">Done</button>
+ sheet(`<h1>Golfing Santa</h1><button id="how" aria-label="How to play">?</button>${sv&&sv.v==1?`<button class="go" id="res">Resume hole ${sv.hi+1} of ${sv.n}</button>`:''}<span class="k">Who’s playing?</span><button class="done" id="dn">Done</button>
  ${s.names.slice(0,s.n).map((n,i)=>`<div class="row">${hat(COLORS[i],false)}<input id="n${i}" maxlength="14" enterkeyhint="done" autocomplete="off" autocapitalize="words" aria-label="Name of player ${i+1}" placeholder="Player ${i+1}" value="${esc(n)}">${s.n>1?`<button data-x="${i}" aria-label="Remove player ${i+1}"><svg viewBox="0 0 20 20" style="width:18px;height:18px"><path d="M4 4l12 12M16 4L4 16" stroke="#7d0c1f" stroke-width="3" stroke-linecap="round"/></svg></button>`:''}</div>`).join('')}
  ${s.n<5?`<button class="alt" id="add">Add a player</button>`:''}
  <span class="k">Holes</span><div class="hr"><div class="step f"><button id="hm" aria-label="Fewer holes">−</button><span>${s.holes}</span><button id="hp" aria-label="More holes">+</button></div><div class="chips">${[9,18].map(n=>`<button data-h="${n}" class="${n==s.holes?'on':''}">${n}</button>`).join('')}</div></div>
  <span class="k">Drink cart</span><div class="chips">${[[1,'Every hole'],[2,'Every 2'],[3,'Every 3'],[0,'Never']].map(([n,t])=>`<button data-e="${n}" class="${n==s.every?'on':''}">${t}</button>`).join('')}</div>
- <p>${s.n<2?'The cart needs at least two players.':vis.length?`Visits after hole ${vis.join(', ')}.`:'No visits this round.'}</p><button class="go" id="st">Tee off</button>`,.27);
+ <p>${s.n<2?'The cart needs at least two players.':vis.length?`Visits after hole ${vis.join(', ')}.`:'No visits this round.'}</p><button class="go" id="st">Tee off</button>`,.27);$('how').onclick=rules;
  const q=(k,f)=>$('sheet').querySelectorAll(`[data-${k}]`).forEach(e=>e.onclick=()=>{f(+e.dataset[k]);redo()}),redo=()=>{store.set('setup',setup);const t=$('sheet').scrollTop;menuSheet();$('sheet').scrollTop=t;typed()};
  $('sheet').querySelectorAll('input').forEach((e,i)=>{e.oninput=()=>{setup.names[i]=e.value;store.set('setup',setup)};e.onfocus=()=>{$('sheet').classList.add('typing');e.scrollIntoView({block:'nearest'})};e.onblur=typed;e.onkeydown=k=>{if(k.key=='Enter')e.blur()}});$('dn').onclick=unfocus;
  q('h',n=>s.holes=n);q('e',n=>s.every=n);q('x',i=>{s.names.splice(i,1);s.names.push('');s.n--});if($('add'))$('add').onclick=()=>{s.n++;redo();$('n'+(s.n-1)).focus()};
@@ -559,7 +565,7 @@ function tick(dt){clock+=dt;const d=P&&(mode=='aim'||mode=='swing'||mode=='fly')
 function draw(d){if(d>.01){pm.uniforms.t.value=clock;pm.uniforms.d.value=d;pm.uniforms.m.value=rt.texture;R.setRenderTarget(rt);R.render(S,cam);R.setRenderTarget(null);R.render(post,pc)}else R.render(S,cam)}
 let last=0;function frame(t){requestAnimationFrame(frame);const dt=clamp((t-last)/1000,0,.05);last=t;music();draw(tick(dt))}
 
-function start(d){const s=store.get('setup');if(s&&s.names)setup=Object.assign(setup,s);if(d&&d.setup)setup=d.setup;if(d&&d.snd)sound=d.snd;size();addEventListener('resize',size);menu();if(d&&d.game)resume(d.game);/*TEST*/requestAnimationFrame(frame)}
+function start(d){const s=store.get('setup');if(s&&s.names)setup=Object.assign(setup,s);if(d&&d.setup)setup=d.setup;if(d&&d.snd)sound=d.snd;size();addEventListener('resize',size);menu();rules();if(d&&d.game)resume(d.game);/*TEST*/requestAnimationFrame(frame)}
 const hot=window.claude&&window.claude.hot;if(hot&&hot.snapshot)hot.snapshot(()=>({setup,game:g&&g.ph!='final'?JSON.parse(JSON.stringify(g)):null}));
 hot&&hot.ready?hot.ready(start):start(hot&&hot.data||{});
 }
